@@ -7,6 +7,7 @@ import {
   fetchProfile,
   fetchRateLimit,
   GitHubApiError,
+  MAX_REPOS,
   normalizeUsername,
   parseRateLimit,
   searchIssues,
@@ -308,6 +309,21 @@ describe("fetchProfile", () => {
     const profile = await fetchProfile("big", { fetchImpl: fetchImpl as typeof fetch });
     expect(profile.reposTruncated).toBe(true);
     expect(fetchImpl).toHaveBeenCalledTimes(1 + 5);
+  });
+
+  it.each([
+    [MAX_REPOS, false],
+    [MAX_REPOS + 1, true],
+  ])("loads at most MAX_REPOS of %i repositories (truncated: %s)", async (publicRepos, truncated) => {
+    const fetchImpl = vi.fn(async (url: string | URL | Request) => {
+      const u = String(url);
+      if (u.endsWith("/users/big")) return jsonResponse({ login: "big", public_repos: publicRepos, followers: 0 });
+      const page = Number(new URL(u).searchParams.get("page"));
+      return jsonResponse(Array.from({ length: 100 }, (_, i) => ({ id: page * 1000 + i })));
+    });
+    const profile = await fetchProfile("big", { fetchImpl: fetchImpl as typeof fetch });
+    expect(profile.repos).toHaveLength(MAX_REPOS);
+    expect(profile.reposTruncated).toBe(truncated);
   });
 
   it("throws not_found for unknown users", async () => {

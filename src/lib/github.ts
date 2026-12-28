@@ -29,6 +29,7 @@ export const GITHUB_API = "https://api.github.com";
 const PER_PAGE = 100;
 /** Hard cap on repository pages per profile (5 × 100 = 500 repos). */
 export const MAX_REPO_PAGES = 5;
+export const MAX_REPOS = MAX_REPO_PAGES * PER_PAGE;
 
 export type GitHubErrorKind = "not_found" | "rate_limited" | "unauthorized" | "network" | "invalid" | "unknown";
 

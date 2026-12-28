@@ -10,7 +10,6 @@ _Last updated: 2026-12-28_
 - [ ] Watchlist: save repos and get a summary of new beginner issues since last visit
 - [ ] More programs (LFX Mentorship, Outreachy, MLH Fellowship, Season of KDE) once data sources are confirmed
 - [ ] Recent activity (events API) feed
-- [ ] Team dashboards (3+ profiles)
 
 ## ✅ Done (recent)
 - [x] T-030 Embroidered patch badges with a Legendary tier (2026-12-28)

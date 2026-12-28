@@ -1,4 +1,4 @@
-import { Award, BookOpenCheck, GitCompareArrows, Scale, Sparkles, UserRoundSearch, type LucideIcon } from "lucide-react";
+import { Award, BookOpenCheck, GitCompareArrows, Scale, Sparkles, UserRoundSearch, Users, type LucideIcon } from "lucide-react";
 import type { Route } from "../lib/router";
 
 export interface Tool {
@@ -11,7 +11,7 @@ export interface Tool {
   tone: string;
 }
 
-/** The app's six tools, shared by the app home and the landing page. */
+/** The app's tools, shared by the app home and the landing page. */
 export const TOOLS: Tool[] = [
   {
     id: "analyze",
@@ -28,6 +28,14 @@ export const TOOLS: Tool[] = [
     icon: Scale,
     to: { name: "compare", first: null, second: null },
     tone: "var(--blue)",
+  },
+  {
+    id: "team",
+    title: "Team dashboard",
+    text: "Up to ten developers in one view: combined stats, repository quality and who knows which language.",
+    icon: Users,
+    to: { name: "team", members: [] },
+    tone: "var(--green)",
   },
   {
     id: "repo",

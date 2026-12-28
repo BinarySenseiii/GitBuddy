@@ -16,6 +16,7 @@ import "./styles/landing.css";
 import "./styles/leaderboard.css";
 import "./styles/profile.css";
 import "./styles/compare.css";
+import "./styles/team.css";
 import "./styles/repo.css";
 import "./styles/feedback.css";
 import "./styles/export.css";

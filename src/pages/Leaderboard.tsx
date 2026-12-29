@@ -15,7 +15,6 @@ import {
   checkMyRank,
   fetchBoard,
   LeaderboardApiError,
-  LEAGUE_COLORS,
   LEAGUE_ICONS,
   LEAGUE_LABELS,
   LEAGUES,
@@ -78,7 +77,7 @@ function RowView({ entry, me }: { entry: RankedEntry; me: boolean }) {
           <strong>{entry.name || entry.displayLogin}</strong>
           <span>
             <span className="lb-login">@{entry.displayLogin}</span>
-            <span className="lb-league-m" style={{ color: LEAGUE_COLORS[entry.league] }}>
+            <span className="lb-league-m" style={{ color: `var(--league-${entry.league}-text)` }}>
               {LEAGUE_LABELS[entry.league]}
             </span>
             <span className="lb-meta" title={`Level ${entry.level}`}>
@@ -105,7 +104,7 @@ function RowView({ entry, me }: { entry: RankedEntry; me: boolean }) {
         ) : (
           <span className="lb-row__badges" aria-hidden />
         )}
-        <span className="lb-tier" style={{ color: LEAGUE_COLORS[entry.league] }}>
+        <span className="lb-tier" style={{ color: `var(--league-${entry.league}-text)` }}>
           <Shape name={LEAGUE_ICONS[entry.league]} size={13} />
           {LEAGUE_LABELS[entry.league]}
         </span>

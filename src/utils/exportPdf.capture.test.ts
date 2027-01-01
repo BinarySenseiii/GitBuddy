@@ -4,6 +4,7 @@ import { captureElementToCanvas } from "./exportPdf";
 
 const html2canvas = vi.hoisted(() => vi.fn());
 vi.mock("html2canvas", () => ({ default: html2canvas }));
+vi.mock("html-to-image", () => ({ getFontEmbedCSS: async () => "@font-face { font-family: Onest }" }));
 
 afterEach(() => {
   html2canvas.mockReset();
@@ -23,6 +24,17 @@ describe("captureElementToCanvas", () => {
 
     expect(duringCapture).toBe(true);
     expect(usePdfCapture.getState().capturing).toBe(false);
+  });
+
+  it("puts the page's fonts inside the copy that is drawn", async () => {
+    vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    html2canvas.mockResolvedValue({ width: 10, height: 10, toDataURL: () => "data:image/png;base64," });
+    await captureElementToCanvas(document.createElement("div"));
+
+    const copy = document.createElement("div");
+    html2canvas.mock.lastCall?.[1].onclone(document, copy);
+
+    expect(copy.querySelector("style")).toHaveTextContent("@font-face { font-family: Onest }");
   });
 
   it("lowers the scale only for pages too tall for one canvas", async () => {

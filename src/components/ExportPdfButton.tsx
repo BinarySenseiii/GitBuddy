@@ -1,8 +1,9 @@
-import { useState, useRef, type RefObject } from "react";
+import { useMemo, useState, type RefObject } from "react";
 import { MARGIN_MM } from "../lib/pdfTemplate";
 import { usePdfTemplate } from "../stores/pdfTemplate";
 import {
   captureElementToCanvas,
+  findPages,
   saveCanvasAsPolishedPdf,
 } from "../utils/exportPdf";
 import PdfPreviewModal from "./PdfPreviewModal";
@@ -14,32 +15,28 @@ export default function ExportPdfButton({
   filename,
   disabled = false,
   subtitle = "",
-  variant = "default",
 }: {
   targetRef: RefObject<HTMLElement | null>;
   filename: string;
   disabled?: boolean;
   subtitle?: string;
-  variant?: "default" | "comparison";
 }) {
   const [previewCapturing, setPreviewCapturing] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [saving, setSaving] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewUrl, setPreviewUrl] = useState("");
-  const [canvasSize, setCanvasSize] = useState<{ width: number; height: number } | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
   const { settings, update, applyPreset, reset } = usePdfTemplate();
 
-  const captureOpts = { variant };
+  const pageCount = useMemo(() => (canvas ? findPages(canvas, settings).length : 1), [canvas, settings]);
 
   const anyBusy = previewCapturing || pdfBusy || saving;
 
   function handleClose() {
     setPreviewOpen(false);
     setPreviewUrl("");
-    setCanvasSize(null);
-    canvasRef.current = null;
+    setCanvas(null);
     setSaving(false);
   }
 
@@ -49,13 +46,11 @@ export default function ExportPdfButton({
     setPreviewCapturing(true);
     setPreviewUrl("");
     try {
-      el.scrollIntoView({ block: "start" });
       await new Promise((r) =>
         requestAnimationFrame(() => requestAnimationFrame(r))
       );
-      const canvas = await captureElementToCanvas(el, captureOpts);
-      canvasRef.current = canvas;
-      setCanvasSize({ width: canvas.width, height: canvas.height });
+      const canvas = await captureElementToCanvas(el);
+      setCanvas(canvas);
       setPreviewUrl(canvas.toDataURL("image/png"));
       setPreviewOpen(true);
     } catch (e) {
@@ -74,11 +69,10 @@ export default function ExportPdfButton({
     if (!el || disabled || anyBusy) return;
     setPdfBusy(true);
     try {
-      el.scrollIntoView({ block: "start" });
       await new Promise((r) =>
         requestAnimationFrame(() => requestAnimationFrame(r))
       );
-      const canvas = await captureElementToCanvas(el, captureOpts);
+      const canvas = await captureElementToCanvas(el);
       await saveCanvasAsPolishedPdf(canvas, filename, { subtitle, template: settings });
     } catch (e) {
       console.error(e);
@@ -89,7 +83,6 @@ export default function ExportPdfButton({
   }
 
   async function handleDownloadFromModal() {
-    const canvas = canvasRef.current;
     if (!canvas) return;
     setSaving(true);
     try {
@@ -161,13 +154,22 @@ export default function ExportPdfButton({
         </button>
       </div>
 
+      {/* The capture rearranges the page, so it is hidden meanwhile. */}
+      {(previewCapturing || pdfBusy) && (
+        <div className="pdf-preview-backdrop pdf-preview-backdrop--cover" role="status">
+          <span className="pdf-export-btn__busy" aria-hidden />
+          Preparing your PDF…
+        </div>
+      )}
+
       <PdfPreviewModal
         open={previewOpen}
         previewUrl={previewUrl}
         busy={capturing}
         disabledActions={saving}
         settings={settings}
-        canvasSize={canvasSize}
+        canvasSize={canvas}
+        pageCount={pageCount}
         onUpdateSettings={update}
         onApplyPreset={applyPreset}
         onResetSettings={reset}

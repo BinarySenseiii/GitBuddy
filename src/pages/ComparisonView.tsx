@@ -50,7 +50,6 @@ export default function ComparisonView({ first, second }: { first: string | null
               targetRef={pdfRef}
               filename={`github-comparison-${safeFilenameSegment(first)}-vs-${safeFilenameSegment(second)}.pdf`}
               subtitle={`Comparison · ${first} vs ${second}`}
-              variant="comparison"
               disabled={!exportReady}
             />
           </div>

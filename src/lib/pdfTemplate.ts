@@ -25,7 +25,6 @@ export interface PdfLayoutMetrics {
   drawY: number;
   drawW: number;
   drawH: number;
-  pageCount: number;
 }
 
 export const DEFAULT_PDF_TEMPLATE: PdfTemplateSettings = {
@@ -115,7 +114,6 @@ export function computePdfLayout(
       drawY: headerBand + (innerH - drawH) / 2,
       drawW,
       drawH,
-      pageCount: 1,
     };
   }
 
@@ -133,7 +131,6 @@ export function computePdfLayout(
     drawY: headerBand,
     drawW,
     drawH,
-    pageCount: Math.max(1, Math.ceil(drawH / innerH)),
   };
 }
 

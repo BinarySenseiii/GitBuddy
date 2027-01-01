@@ -18,6 +18,7 @@ function Harness() {
       disabledActions={false}
       settings={settings}
       canvasSize={{ width: 1200, height: 4800 }}
+      pageCount={settings.layout === "resume" ? 1 : 3}
       onUpdateSettings={(patch) => setSettings((s) => ({ ...s, ...patch }))}
       onApplyPreset={(layout: PdfLayoutMode) => setSettings({ ...PDF_TEMPLATE_PRESETS[layout] })}
       onResetSettings={() => setSettings({ ...DEFAULT_PDF_TEMPLATE })}

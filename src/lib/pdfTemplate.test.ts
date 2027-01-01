@@ -39,7 +39,7 @@ describe("parsePdfTemplateSettings", () => {
 });
 
 describe("computePdfLayout", () => {
-  it("slices tall canvases across multiple pages in report mode", () => {
+  it("fills the page width in report mode", () => {
     const m = computePdfLayout(1200, 4800, DEFAULT_PDF_TEMPLATE);
     expect(m.pageW).toBe(210);
     expect(m.pageH).toBe(297);
@@ -48,8 +48,6 @@ describe("computePdfLayout", () => {
     expect(m.drawY).toBe(17);
     expect(m.drawW).toBe(192);
     expect(m.drawH).toBe(768);
-    expect(m.pageCount).toBe(Math.ceil(768 / (297 - 17 - 9)));
-    expect(m.pageCount).toBeGreaterThan(1);
   });
 
   it("swaps dimensions for landscape Letter and applies compact/wide margins", () => {
@@ -66,12 +64,10 @@ describe("computePdfLayout", () => {
     expect(m.marginX).toBe(MARGIN_MM.wide);
     expect(m.headerBand).toBe(MARGIN_MM.wide);
     expect(m.footerBand).toBe(MARGIN_MM.wide);
-    expect(m.pageCount).toBe(1);
   });
 
   it("fits tall and wide canvases onto a single centered page in resume mode", () => {
     const tall = computePdfLayout(1200, 4800, PDF_TEMPLATE_PRESETS.resume);
-    expect(tall.pageCount).toBe(1);
     expect(tall.drawH).toBeCloseTo(tall.innerH);
     expect(tall.drawW).toBeLessThan(tall.innerW);
     expect(tall.drawX).toBeCloseTo(tall.marginX + (tall.innerW - tall.drawW) / 2);
@@ -80,7 +76,6 @@ describe("computePdfLayout", () => {
       ...PDF_TEMPLATE_PRESETS.resume,
       orientation: "landscape",
     });
-    expect(wide.pageCount).toBe(1);
     expect(wide.drawW).toBeCloseTo(wide.innerW);
     expect(wide.drawH).toBeLessThan(wide.innerH);
     expect(wide.drawY).toBeCloseTo(wide.headerBand + (wide.innerH - wide.drawH) / 2);

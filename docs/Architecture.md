@@ -191,7 +191,7 @@ Issue queries add `is:open no:assignee archived:false`, newest first. Filters (`
 `useRoute()` subscribes to `popstate` via `useSyncExternalStore`. `navigate()` pushes a new history entry. Hosting needs an SPA fallback: `public/_redirects` (Netlify) and `vercel.json` (Vercel). Legacy `/?user=x` and `/?compare=a,b` links are understood too. `/` is the public landing page (rendered without the app shell); `/app` is the app home.
 
 ### PDF export
-`ExportPdfButton` captures the `.pdf-capture-root` element. A `.pdf-capture-active` class forces a 1200 px print layout; html2canvas (fallback: html-to-image) renders it; jsPDF slices the canvas into A4 pages with a header band and page numbers. Avatars are converted to data URLs first (`useExportableAvatarSrc`) so the canvas isn't tainted.
+`ExportPdfButton` captures the `.pdf-capture-root` element. A `.pdf-capture-active` class forces a 1200 px print layout; html2canvas (fallback: html-to-image) renders it; The page's fonts are embedded in the capture, or text would wrap differently. jsPDF slices the canvas into pages, breaking between cards where it can (`findPages`). Avatars are converted to data URLs first (`useExportableAvatarSrc`) so the canvas isn't tainted.
 
 ## Custom algorithms
 

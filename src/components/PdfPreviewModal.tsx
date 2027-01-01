@@ -29,6 +29,7 @@ export default function PdfPreviewModal({
   disabledActions,
   settings,
   canvasSize,
+  pageCount,
   onUpdateSettings,
   onApplyPreset,
   onResetSettings,
@@ -44,6 +45,7 @@ export default function PdfPreviewModal({
   disabledActions: boolean;
   settings: PdfTemplateSettings;
   canvasSize: { width: number; height: number } | null;
+  pageCount: number;
   onUpdateSettings: (patch: Partial<PdfTemplateSettings>) => void;
   onApplyPreset: (layout: PdfLayoutMode) => void;
   onResetSettings: () => void;
@@ -70,7 +72,7 @@ export default function PdfPreviewModal({
     canvasSize && canvasSize.width > 0 && canvasSize.height > 0
       ? computePdfLayout(canvasSize.width, canvasSize.height, settings)
       : null;
-  const summary = metrics ? formatPdfSummary(settings, metrics.pageCount) : null;
+  const summary = metrics ? formatPdfSummary(settings, pageCount) : null;
   const marginPx = MARGIN_MM[settings.margins];
 
   return (
@@ -263,7 +265,7 @@ export default function PdfPreviewModal({
                 />
                 {settings.showPageNumbers && (
                   <div className="pdf-sheet-chrome pdf-sheet-chrome--foot">
-                    Page 1 of {metrics?.pageCount ?? 1}
+                    Page 1 of {pageCount}
                   </div>
                 )}
               </div>

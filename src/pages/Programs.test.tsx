@@ -1,24 +1,50 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useIssueSearch, useRepoSearch } from "../hooks/useRepoInsights";
+import { infiniteIssueSearchQueryKey, useInfiniteIssueSearch, useRepoSearch } from "../hooks/useRepoInsights";
 import { GitHubApiError } from "../lib/github";
 import { PROGRAMS } from "../lib/programs";
 import { navigate, useRoute } from "../lib/router";
 import type { DiscoverIssue, DiscoverRepo } from "../lib/types";
 import Programs from "./Programs";
 
-vi.mock("../hooks/useRepoInsights", () => ({ useIssueSearch: vi.fn(), useRepoSearch: vi.fn() }));
+vi.mock("../hooks/useRepoInsights", async () => {
+  const actual = await vi.importActual<typeof import("../hooks/useRepoInsights")>("../hooks/useRepoInsights");
+  return {
+    ...actual,
+    useInfiniteIssueSearch: vi.fn(),
+    useRepoSearch: vi.fn(),
+  };
+});
 
-type IssueSearch = ReturnType<typeof useIssueSearch>;
+type IssueSearch = ReturnType<typeof useInfiniteIssueSearch>;
 type RepoSearch = ReturnType<typeof useRepoSearch>;
 
 const refetchIssues = vi.fn();
+const fetchNextIssues = vi.fn();
 const refetchRepos = vi.fn();
-const idle = { data: undefined, error: null, isPending: false, isFetching: false };
-const mockIssues = (state: object) =>
-  vi.mocked(useIssueSearch).mockReturnValue({ ...idle, refetch: refetchIssues, ...state } as unknown as IssueSearch);
+const idleIssues = {
+  data: undefined,
+  error: null,
+  isPending: false,
+  isFetching: false,
+  isFetchingNextPage: false,
+  isFetchNextPageError: false,
+  hasNextPage: false,
+};
+const idleRepos = { data: undefined, error: null, isPending: false, isFetching: false };
+const mockIssues = (state: { data?: { total: number; items: DiscoverIssue[] }; [key: string]: unknown } = {}) => {
+  const { data, ...rest } = state;
+  return vi.mocked(useInfiniteIssueSearch).mockReturnValue({
+    ...idleIssues,
+    refetch: refetchIssues,
+    fetchNextPage: fetchNextIssues,
+    ...(data ? { data: { pages: [data], pageParams: [1] } } : {}),
+    ...rest,
+  } as unknown as IssueSearch);
+};
 const mockRepos = (state: object) =>
-  vi.mocked(useRepoSearch).mockReturnValue({ ...idle, refetch: refetchRepos, ...state } as unknown as RepoSearch);
+  vi.mocked(useRepoSearch).mockReturnValue({ ...idleRepos, refetch: refetchRepos, ...state } as unknown as RepoSearch);
 
 const issue = (id: number, overrides: Partial<DiscoverIssue> = {}): DiscoverIssue => ({
   id,
@@ -53,8 +79,13 @@ function RoutedPrograms() {
 }
 
 const renderAt = (path: string) => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   navigate(path, { replace: true, scroll: false });
-  return render(<RoutedPrograms />);
+  return render(
+    <QueryClientProvider client={client}>
+      <RoutedPrograms />
+    </QueryClientProvider>,
+  );
 };
 const issuesPanel = () => screen.getByRole("region", { name: "Open beginner issues" });
 const projectsPanel = () => screen.getByRole("region", { name: /^Projects/ });
@@ -81,7 +112,7 @@ describe("Programs", () => {
     const links = within(screen.getByRole("navigation", { name: "Programs" })).getAllByRole("link");
     expect(links.map((l) => l.getAttribute("href"))).toEqual(PROGRAMS.map((p) => `/programs/${p.id}`));
     expect(screen.getByText(/Pick a program above/)).toBeInTheDocument();
-    expect(useIssueSearch).not.toHaveBeenCalled();
+    expect(useInfiniteIssueSearch).not.toHaveBeenCalled();
     expect(useRepoSearch).not.toHaveBeenCalled();
   });
 
@@ -94,24 +125,27 @@ describe("Programs", () => {
     expect(screen.getByRole("link", { name: /^GSSoC/ })).toHaveAttribute("aria-current", "page");
     expect(within(issuesPanel()).getByRole("link", { name: "Issue 7" })).toHaveAttribute("href", "https://github.com/acme/kit/issues/7");
     expect(within(projectsPanel()).getByRole("link", { name: "acme/kit" })).toHaveAttribute("href", "https://github.com/acme/kit");
-    expect(vi.mocked(useIssueSearch).mock.lastCall?.[0]).toContain("gssoc");
+    expect(vi.mocked(useInfiniteIssueSearch).mock.lastCall?.[0]).toContain("gssoc");
   });
 
   it("says so when the program is unknown", () => {
     renderAt("/programs/nope");
     expect(screen.getByText('Unknown program "nope". Pick one below.')).toBeInTheDocument();
-    expect(useIssueSearch).not.toHaveBeenCalled();
+    expect(useInfiniteIssueSearch).not.toHaveBeenCalled();
   });
 
-  it("shows ten issues first and the rest on request", async () => {
-    mockIssues({ data: { total: 12, items: Array.from({ length: 12 }, (_, i) => issue(i + 1)) } });
+  it("shows all loaded issues and requests the next page on Load more", async () => {
+    mockIssues({
+      data: { total: 45, items: Array.from({ length: 12 }, (_, i) => issue(i + 1)) },
+      hasNextPage: true,
+    });
     renderAt("/programs/gssoc");
     const titles = () => within(issuesPanel()).getAllByRole("link", { name: /^Issue \d+$/ });
-    expect(titles()).toHaveLength(10);
-    await userEvent.click(screen.getByRole("button", { name: "Show 2 more" }));
     expect(titles()).toHaveLength(12);
-    await userEvent.click(screen.getByRole("button", { name: "Show fewer" }));
-    expect(titles()).toHaveLength(10);
+    await userEvent.click(screen.getByRole("button", { name: "Load more" }));
+    expect(fetchNextIssues).toHaveBeenCalledTimes(1);
+    expect(fetchNextIssues).toHaveBeenCalledWith({ cancelRefetch: false });
+    expect(infiniteIssueSearchQueryKey("q", "created", false)).toEqual(["issues-infinite", "q", "created", "anon"]);
   });
 
   it("shows skeletons while loading", () => {
@@ -156,7 +190,7 @@ describe("Programs", () => {
 
       expect(window.location.pathname).toBe("/programs/org/acme");
       expect(screen.getByRole("heading", { name: "acme" })).toBeInTheDocument();
-      expect(vi.mocked(useIssueSearch).mock.lastCall?.[0]).toContain("org:acme");
+      expect(vi.mocked(useInfiniteIssueSearch).mock.lastCall?.[0]).toContain("org:acme");
       expect(vi.mocked(useRepoSearch).mock.lastCall?.[0]).toContain("org:acme");
     });
 

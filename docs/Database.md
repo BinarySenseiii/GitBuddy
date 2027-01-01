@@ -3,7 +3,7 @@
 Neon Postgres (project `gitbuddy`, region `aws-us-east-1`, Postgres 17), used only by the live leaderboard ([D-017](./Decisions.md#d-017--live-leaderboard-on-neon-postgres)). Sign-in still needs no database (D-013).
 
 - **Connection:** `DATABASE_URL` (pooled connection string) on Vercel → Production. Accessed over HTTP with `@neondatabase/serverless`.
-- **Migrations:** plain SQL files in [`db/migrations/`](../db/migrations), applied in order. Every statement is idempotent (`create … if not exists`). The repository migrations include `001_leaderboard.sql`, `002_leaderboard_activity.sql`, `003_leaderboard_pulse.sql`, `004_card_prefs.sql`, and `005_rank_snapshots.sql`.
+- **Migrations:** plain SQL files in [`db/migrations/`](../db/migrations), applied in order. Every statement is idempotent (`create … if not exists`). The repository migrations include `001_leaderboard.sql`, `002_leaderboard_activity.sql`, `003_leaderboard_pulse.sql`, `004_card_prefs.sql`, `005_rank_snapshots.sql`, and `006_badge_awards.sql`.
 
 ## Schema
 
@@ -57,6 +57,7 @@ erDiagram
 | `leaderboard_entries` | One row per GitHub account that checked its rank: raw activity only | No score column: scores are relative to the whole board, so they're computed on read |
 | `rate_limits` | Fixed-window counters (per username 24 h, per IP 10 min and 24 h) | Upsert resets a window once it has ended; expired rows are deleted occasionally |
 | `ip_blocks` | 24-hour blocks for IPs that spam checks | Stores `sha256(LEADERBOARD_SALT + ip)` only |
+| `badge_awards` | One row per badge tier a contributor has earned | See [below](#badge_awards-d-029) |
 | `rank_snapshots` | One ranked snapshot per contributor per UTC day | `(day, login)` primary key; snapshots older than 60 days are removed |
 
 ## Ranking: GitBuddy Pulse
@@ -120,4 +121,4 @@ Migration: `db/migrations/004_card_prefs.sql`.
 
 Primary key `(login, badge_id, tier)`: a tier is stored once and keeps its first date. Until the migration has run, rank checks and the board work without history.
 
-Migration: `db/migrations/005_badge_awards.sql`.
+Migration: `db/migrations/006_badge_awards.sql`.

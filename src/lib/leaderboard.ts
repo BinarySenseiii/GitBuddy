@@ -1,4 +1,4 @@
-import type { BadgeAward, Board, CheckResult, RankedEntry } from "../server/leaderboard";
+import type { BadgeAward, Board, CheckResult, RankedEntry, RankedEntryWithMovement } from "../server/leaderboard";
 import type { League } from "../server/scoring";
 import { authClient } from "./authClient";
 
@@ -21,7 +21,7 @@ export {
 } from "../server/scoring";
 export type { TierState } from "../server/scoring";
 export type { Badge, BadgeFamily, BadgeIcon, BadgeId, BadgeProgress, BadgeTier, League, PulsePart } from "../server/scoring";
-export type { BadgeAward, Board, CheckResult, RankedEntry };
+export type { BadgeAward, Board, CheckResult, RankedEntry, RankedEntryWithMovement };
 
 export const SITE_URL = "https://gitbuddy-project.vercel.app";
 

@@ -49,6 +49,19 @@ export interface Entry extends EntryInput {
   lastCheckedAt: string;
 }
 
+export interface RankSnapshot {
+  day: string;
+  login: string;
+  rank: number;
+  score: number;
+}
+
+export interface RankSnapshotInput {
+  login: string;
+  rank: number;
+  score: number;
+}
+
 export type RankedEntry = Entry & Scored;
 
 /** A badge tier a user has earned (D-029). `earnedAt` is null when they had it before history was kept. */
@@ -56,6 +69,21 @@ export interface BadgeAward {
   id: BadgeId;
   tier: BadgeTier;
   earnedAt: string | null;
+}
+
+export type RankedEntryWithMovement = RankedEntry & { movement: number | null };
+
+/** Adds movement relative to one common earlier snapshot of the board. */
+export function withRankMovement(entries: readonly RankedEntry[], previous: readonly RankSnapshot[]): RankedEntryWithMovement[] {
+  const previousRanks = new Map(previous.map((snapshot) => [snapshot.login.toLowerCase(), snapshot.rank]));
+  return entries.map((entry) => {
+    const previousRank = previousRanks.get(entry.login.toLowerCase());
+    return { ...entry, movement: previousRank === undefined ? null : previousRank - entry.rank };
+  });
+}
+
+export function utcDay(now = new Date()): string {
+  return now.toISOString().slice(0, 10);
 }
 
 export interface Store {
@@ -77,6 +105,12 @@ export interface Store {
   awards(login: string): Promise<BadgeAward[]>;
   /** Save tiers; one that is already saved keeps its first date. */
   addAwards(login: string, awards: BadgeAward[]): Promise<void>;
+  /** Save the ranked board for one UTC day; repeated writes for the same day are safe. */
+  saveRankSnapshots(day: string, entries: readonly RankSnapshotInput[]): Promise<void>;
+  /** Return all entries from the latest snapshot strictly before the given UTC day. */
+  previousRankSnapshots(beforeDay: string): Promise<RankSnapshot[]>;
+  /** Delete snapshots strictly older than the given UTC day. */
+  deleteRankSnapshotsBefore(day: string): Promise<void>;
 }
 
 export interface FetchedProfile extends ActivityStats {
@@ -103,10 +137,10 @@ export class LeaderboardError extends Error {
 }
 
 export interface Board {
-  top: RankedEntry[];
+  top: RankedEntryWithMovement[];
   total: number;
   /** The requested user's entry, when `user` was passed (null: not ranked). */
-  me?: RankedEntry | null;
+  me?: RankedEntryWithMovement | null;
   awards?: BadgeAward[] | null;
 }
 
@@ -244,14 +278,15 @@ export function rankAll(entries: Entry[]): RankedEntry[] {
  * Public view of the board; with `user`, also that user's entry (null if not ranked).
  * With `league`, `top` holds only that league. Ranks, `total` and `me` stay those of the whole board.
  */
-export async function readBoard(store: Store, limit: number, user?: string, league?: League): Promise<Board> {
+export async function readBoard(store: Store, limit: number, user?: string, league?: League, today = utcDay()): Promise<Board> {
   const n = Math.min(50, Math.max(1, Math.floor(limit) || 10));
   const login = user?.toLowerCase();
-  const [entries, awards] = await Promise.all([
+  const [entries, previous, awards] = await Promise.all([
     store.all(),
+    store.previousRankSnapshots(today),
     login ? store.awards(login).catch(historyUnavailable) : undefined,
   ]);
-  const ranked = rankAll(entries);
+  const ranked = withRankMovement(rankAll(entries), previous);
   const shown = league ? ranked.filter((e) => e.league === league) : ranked;
   const board: Board = { top: shown.slice(0, n), total: ranked.length };
   if (login) {
